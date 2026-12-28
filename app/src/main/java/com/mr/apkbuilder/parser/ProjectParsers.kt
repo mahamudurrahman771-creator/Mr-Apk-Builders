@@ -50,6 +50,13 @@ object ProjectParsers {
         return parseTxtContent(text)
     }
 
+    fun readHtmlFromUri(context: Context, uri: Uri): Map<String, ByteArray> {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("Cannot open .html file")
+        val bytes = input.use { it.readBytes() }
+        return mapOf("index.html" to bytes)
+    }
+
     fun readZipFromUri(context: Context, uri: Uri): Map<String, ByteArray> {
         val rawEntries = LinkedHashMap<String, ByteArray>()
         val input = context.contentResolver.openInputStream(uri)
@@ -133,5 +140,48 @@ object ProjectParsers {
             }
         }
         = app/src/main/java/com/example/hello/MainActivity.kt end=
+    """.trimIndent()
+
+    fun sampleHtmlTemplate(): String = """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>MR Web App</title>
+          <style>
+            body {
+              margin: 0; font-family: system-ui, sans-serif;
+              background: linear-gradient(135deg, #EEF2FF, #ECFEFF);
+              display: flex; justify-content: center; align-items: center; height: 100vh;
+            }
+            .card {
+              background: #fff; padding: 28px; border-radius: 22px;
+              box-shadow: 0 12px 30px rgba(79,70,229,0.12); text-align: center; width: 82%;
+            }
+            h2 { color: #0F172A; margin-bottom: 8px; }
+            p { color: #64748B; font-size: 14px; }
+            button {
+              margin-top: 14px; background: linear-gradient(90deg, #4F46E5, #06B6D4);
+              color: #fff; border: none; padding: 12px 24px; border-radius: 12px;
+              font-size: 16px; font-weight: bold; cursor: pointer;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h2>HTML to APK</h2>
+            <p id="msg">Built with MR Apk Builder</p>
+            <button onclick="countTap()">Tap Counter: <span id="num">0</span></button>
+          </div>
+          <script>
+            let c = 0;
+            function countTap() {
+              c++;
+              document.getElementById('num').innerText = c;
+            }
+          </script>
+        </body>
+        </html>
     """.trimIndent()
 }
