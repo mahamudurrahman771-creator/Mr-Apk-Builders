@@ -291,19 +291,17 @@ fun DashboardScreen(
                     .padding(22.dp)
             ) {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = Color.White.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            Text(
-                                "PRODUCTION ENGINE v2.0",
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                    Surface(
+                        color = Color.White.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text(
+                            "PRODUCTION ENGINE v2.0",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
                     Text("Create Android Apps Instantly", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
@@ -419,9 +417,7 @@ fun DashboardScreen(
                                 )
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("${(buildState.progress * 100).toInt()}% Complete", fontSize = 11.sp, color = PrimaryIndigo, fontWeight = FontWeight.SemiBold)
-                                    Text("Cancel", fontSize = 12.sp, color = ErrorRed, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).let {
-                                        it
-                                    })
+                                    Text("Building on Cloud...", fontSize = 11.sp, color = TextMuted)
                                 }
                             }
                             OutlinedButton(
@@ -628,7 +624,6 @@ fun MyApkScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Colorful App Avatar
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
@@ -667,7 +662,6 @@ fun MyApkScreen(
                                 Icon(Icons.Rounded.Code, contentDescription = "Edit Code", tint = VibrantPurple, modifier = Modifier.size(18.dp))
                             }
                             Spacer(Modifier.width(6.dp))
-                            // Small Install Button
                             if (isOk) {
                                 FilledTonalIconButton(
                                     onClick = { onInstallApk(proj) },
@@ -678,7 +672,6 @@ fun MyApkScreen(
                                 }
                                 Spacer(Modifier.width(6.dp))
                             }
-                            // Download Button
                             Button(
                                 onClick = { onDownloadApk(proj) },
                                 enabled = isOk,
@@ -838,11 +831,10 @@ fun CodeEditorDialog(
     onRebuild: (Map<String, ByteArray>) -> Unit
 ) {
     val filesMap = remember { mutableStateMapOf<String, ByteArray>().apply { putAll(storage.loadProjectFiles(project.id)) } }
-    val editableNames = remember(filesMap.keys.toList()) {
-        filesMap.keys.filter {
-            it.endsWith(".kt") || it.endsWith(".xml") || it.endsWith(".kts") || it.endsWith(".gradle") || it.endsWith(".properties") || it.endsWith(".txt")
-        }.sorted()
-    }
+    val editableNames = filesMap.keys.filter {
+        it.endsWith(".kt") || it.endsWith(".xml") || it.endsWith(".kts") || it.endsWith(".gradle") || it.endsWith(".properties") || it.endsWith(".txt")
+    }.sorted()
+
     var selectedFile by remember { mutableStateOf(editableNames.firstOrNull() ?: "") }
     var editorText by remember(selectedFile) {
         mutableStateOf(filesMap[selectedFile]?.toString(Charsets.UTF_8) ?: "")
@@ -852,6 +844,7 @@ fun CodeEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
         title = {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Code Editor: ${project.appName}", fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -883,7 +876,7 @@ fun CodeEditorDialog(
                     }
                 }
                 if (editableNames.isEmpty()) {
-                    Text("No source files found.", color = TextMuted)
+                    Text("কোনো এডিটযোগ্য সোর্স ফাইল পাওয়া যায়নি।", color = TextMuted)
                 } else {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(editableNames) { name ->
@@ -945,23 +938,113 @@ fun GitHubConfigDialog(
     var testResultMsg by remember { mutableStateOf<String?>(null) }
     var testSuccess by remember { mutableStateOf(false) }
     var isTesting by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(!initial.isValid) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cloud Engine Settings", fontWeight = FontWeight.ExtraBold) },
+        containerColor = SurfaceWhite,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CloudQueue, null, tint = PrimaryIndigo)
+                Spacer(Modifier.width(8.dp))
+                Text("Cloud Engine Settings", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TextDark)
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("README সহ একটি খালি GitHub Repo এবং Classic Token (repo + workflow) দিন:", fontSize = 12.sp, color = TextMuted)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // বাংলায় সেটআপ নির্দেশনা বক্স
+                Surface(
+                    onClick = { showGuide = !showGuide },
+                    color = PrimarySoft,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, PrimaryIndigo.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.HelpOutline, null, tint = PrimaryIndigo, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("কীভাবে সেটআপ করবেন? (বাংলা নির্দেশনা)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = PrimaryIndigo)
+                            }
+                            Icon(
+                                if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                contentDescription = null,
+                                tint = PrimaryIndigo
+                            )
+                        }
+
+                        if (showGuide) {
+                            HorizontalDivider(color = PrimaryIndigo.copy(alpha = 0.15f))
+                            Text(
+                                text = """
+                                    ১. নতুন Repo তৈরি করুন:
+                                    GitHub-এ একটি নতুন Repository তৈরি করুন (যেমন: my-apk-runner)। তৈরি করার সময় অবশ্যই "Add a README file" অপশনে টিক দেবেন।
+
+                                    ২. Access Token তৈরি করুন:
+                                    GitHub Profile → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)-এ যান।
+                                    • অবশ্যই "repo" এবং "workflow" বক্সে টিক দিন।
+                                    • Generate করে টোকেনটি (ghp_...) কপি করুন।
+
+                                    ৩. তথ্যগুলো নিচে বসান:
+                                    • Token: কপি করা টোকেন দিন।
+                                    • Username: আপনার GitHub ইউজারনেম লিখুন।
+                                    • Repo Name: ১নং ধাপে বানানো রেপোর নাম দিন।
+                                    • Branch: সাধারণত main হয়।
+
+                                    ৪. টেস্ট ও সেভ:
+                                    সব বসানো হলে "Test Connection" চাপুন। সবুজ রঙে সংযোগ সফল দেখালে "Save" বাটনে ক্লিক করুন।
+                                """.trimIndent(),
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                color = TextDark
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = token,
                     onValueChange = { token = it },
-                    label = { Text("GitHub Access Token") },
+                    label = { Text("GitHub Access Token (ghp_...)") },
                     visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(value = owner, onValueChange = { owner = it }, label = { Text("GitHub Username") }, singleLine = true)
-                OutlinedTextField(value = repo, onValueChange = { repo = it }, label = { Text("Builder Repo Name") }, singleLine = true)
-                OutlinedTextField(value = branch, onValueChange = { branch = it }, label = { Text("Branch (main)") }, singleLine = true)
+                OutlinedTextField(
+                    value = owner,
+                    onValueChange = { owner = it },
+                    label = { Text("GitHub Username") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = repo,
+                    onValueChange = { repo = it },
+                    label = { Text("Builder Repo Name") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = branch,
+                    onValueChange = { branch = it },
+                    label = { Text("Branch (যেমন: main)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedButton(
                     onClick = {
@@ -972,38 +1055,54 @@ fun GitHubConfigDialog(
                             onTestConnection(cfg).onSuccess { defaultBranch ->
                                 branch = defaultBranch
                                 testSuccess = true
-                                testResultMsg = "Connected! Default branch: $defaultBranch"
+                                testResultMsg = "সংযোগ সফল হয়েছে! Default branch: $defaultBranch"
                             }.onFailure { e ->
                                 testSuccess = false
-                                testResultMsg = "Failed: ${e.message}"
+                                testResultMsg = "ব্যর্থ হয়েছে: ${e.message}"
                             }
                             isTesting = false
                         }
                     },
                     enabled = !isTesting && token.isNotBlank() && owner.isNotBlank() && repo.isNotBlank(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isTesting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Rounded.WifiFind, null, modifier = Modifier.size(16.dp))
+                    else Icon(Icons.Rounded.NetworkCheck, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Test Connection")
+                    Text("Test Connection", fontWeight = FontWeight.Bold)
                 }
 
                 testResultMsg?.let { msg ->
-                    Text(msg, fontSize = 11.sp, color = if (testSuccess) SuccessGreen else ErrorRed, fontWeight = FontWeight.SemiBold)
+                    Surface(
+                        color = if (testSuccess) SuccessBg else ErrorBg,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            msg,
+                            fontSize = 11.5.sp,
+                            color = if (testSuccess) SuccessGreen else ErrorRed,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
             Button(
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryIndigo),
+                shape = RoundedCornerShape(10.dp),
                 onClick = { onSave(GitHubConfig(token, owner, repo, branch)) }
             ) {
                 Icon(Icons.Rounded.Save, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Save")
+                Text("Save", fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
     )
 }
