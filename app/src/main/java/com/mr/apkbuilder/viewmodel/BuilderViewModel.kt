@@ -42,7 +42,12 @@ class BuilderViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun testConnection(cfg: GitHubConfig): Result<String> = builderService.testConnection(cfg)
 
-    fun startBuild(appName: String, projectId: String, rawFiles: Map<String, ByteArray>) {
+    fun startBuild(
+        appName: String,
+        projectId: String,
+        rawFiles: Map<String, ByteArray>,
+        mode: ProjectMode = ProjectMode.KOTLIN
+    ) {
         val cfg = _config.value
         if (!cfg.isValid) return
 
@@ -65,7 +70,7 @@ class BuilderViewModel(application: Application) : AndroidViewModel(application)
                 progress = 0.1f
             )
 
-            val preparedFiles = ProjectScaffolder.ensureBuildableProject(appName, rawFiles)
+            val preparedFiles = ProjectScaffolder.ensureBuildableProject(appName, rawFiles, mode)
             storage.saveProjectFiles(projectId, preparedFiles)
             val outFile = storage.getApkOutputFile(projectId)
 
